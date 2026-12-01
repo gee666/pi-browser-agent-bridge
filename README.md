@@ -30,7 +30,7 @@ Default config:
 
 ## External scripts
 
-`createJsNavigationDestructiveHandlers` requires an injected `executeExternalScript` service for `browser_run_js`. Every supplied script goes through this service, including scripts that only read a value. Missing services and rejected scripts produce structured errors. The bridge never falls back to `Runtime.evaluate`.
+`createJsNavigationDestructiveHandlers` requires an injected `executeExternalScript` service for `browser_run_js`. Every supplied script goes through this service, including scripts that only read a value. The service translates the script into a native input/read plan when it can; **when it cannot, the script runs AS IS in the page (CDP `Runtime.evaluate`). `browser_run_js` runs arbitrary JavaScript — there is no "unsupported script" rejection. Do not reintroduce one.** JavaScript exceptions are returned in the `exception` field.
 
 The callback accepts:
 

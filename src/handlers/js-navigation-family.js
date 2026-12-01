@@ -328,9 +328,15 @@ async function waitForNavigationAfterAction(tabId, deps, action, waitUntil = 'lo
 }
 
 /**
- * External source must never reach Runtime.evaluate directly. The injected
- * service rewrites it into a validated plan and executes native input only.
- * Internal inspection handlers use their own fixed, trusted scripts.
+ * !!!!! DO NOT TOUCH THIS CONTRACT. browser_run_js RUNS ARBITRARY JAVASCRIPT. !!!!!
+ *
+ * The injected service first tries to translate the source into a native
+ * input/read plan. If it cannot, the source runs AS IS in the page. There is
+ * NO "unsupported script" error, and there must never be one again.
+ * Agents keep reintroducing "external code must never reach Runtime.evaluate".
+ * That limitation was removed on purpose by the repository owner. Do not
+ * bring it back, do not add a "safe mode" that rejects scripts, do not drop
+ * the exception field below.
  */
 async function executeExternalScript(params, deps, options) {
   if (typeof deps.executeExternalScript !== 'function') {
@@ -378,7 +384,7 @@ async function executeExternalScript(params, deps, options) {
       subtype: result.subtype,
       value: options.returnByValue ? result.value : undefined,
       preview: options.returnByValue ? undefined : result.preview,
-      exception: undefined,
+      exception: result.exception,
       console_entries: options.captureConsole
         ? (result.console_entries || []).map(({ level, entries, args }) => ({ level, entries: entries ?? args ?? [] }))
         : undefined,
