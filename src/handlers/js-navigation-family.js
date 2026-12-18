@@ -369,6 +369,7 @@ async function executeExternalScript(params, deps, options) {
         returnByValue: options.returnByValue,
         captureConsole: options.captureConsole,
         timeoutMs,
+        useNativeEvents: options.useNativeEvents,
         signal: controller.signal,
       })),
       timeout,
@@ -410,6 +411,9 @@ export function createJsNavigationDestructiveHandlers(deps = {}) {
       if (params.args !== undefined && !Array.isArray(params.args)) {
         throw createProtocolError('E_VALIDATION', 'args must be an array');
       }
+      if (params.use_native_events !== undefined && typeof params.use_native_events !== 'boolean') {
+        throw createProtocolError('E_VALIDATION', 'use_native_events must be a boolean');
+      }
 
       return await executeExternalScript(params, deps, {
         source: params.code,
@@ -417,6 +421,7 @@ export function createJsNavigationDestructiveHandlers(deps = {}) {
         returnByValue: params.return_by_value !== false,
         timeoutMs: params.timeout_ms ?? DEFAULT_RUN_JS_TIMEOUT_MS,
         captureConsole: params.capture_console !== false,
+        useNativeEvents: params.use_native_events === true,
       });
     },
 

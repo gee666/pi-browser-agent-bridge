@@ -212,18 +212,18 @@ test('all external JS, including reads and aliases, passes unchanged through the
     assert.equal(signal.aborted, false);
     assert.deepEqual(request, {
       tabId: 11, kind: 'program', source: code, args: [],
-      awaitPromise: true, returnByValue: true, captureConsole: false, timeoutMs: 120_000,
+      awaitPromise: true, returnByValue: true, captureConsole: false, timeoutMs: 120_000, useNativeEvents: false,
     });
   }
 
   const code = 'console.log(args[0]); return args[0];';
-  const run = await handlers.browser_run_js({ code, args: ['done'], tab_id: 12, timeout_ms: 500 });
+  const run = await handlers.browser_run_js({ code, args: ['done'], tab_id: 12, timeout_ms: 500, use_native_events: true });
   assert.equal(run.tabId, 12);
   assert.equal(run.console_entries.length, 1);
   const { signal, ...request } = requests.at(-1);
   assert.deepEqual(request, {
     tabId: 12, kind: 'program', source: code, args: ['done'],
-    awaitPromise: true, returnByValue: true, captureConsole: true, timeoutMs: 500,
+    awaitPromise: true, returnByValue: true, captureConsole: true, timeoutMs: 500, useNativeEvents: true,
   });
   assert.equal(signal.aborted, false);
   assert.deepEqual(inspector.calls, [], 'external source must never execute directly through CDP');
@@ -323,6 +323,9 @@ test('invalid JS options never invoke the rewrite service', async () => {
     await assert.rejects(handlers.browser_run_js({ code: 'return 1;', timeout_ms }), { code: 'E_VALIDATION' });
   }
   await assert.rejects(handlers.browser_run_js({ code: 'return 1;', world: 'isolated' }), { code: 'E_VALIDATION' });
+  for (const use_native_events of [null, 'true', 1]) {
+    await assert.rejects(handlers.browser_run_js({ code: 'return 1;', use_native_events }), { code: 'E_VALIDATION' });
+  }
 });
 
 test('navigation family handlers perform tab operations without crashing the caller', async () => {

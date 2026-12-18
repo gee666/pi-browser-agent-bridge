@@ -44,13 +44,14 @@ The callback accepts:
   returnByValue: true,
   captureConsole: false,
   timeoutMs: 120000,
+  useNativeEvents: false, // browser_run_js `use_native_events`
   signal,
 }
 ```
 
 It returns `{type, value, subtype?, preview?, console_entries?}`. Console entries use `{level, entries}`; the bridge also accepts the core service's `{level, args}` format and converts it. The bridge adds tab metadata and elapsed time.
 
-The extension injects `browser-agent-core`'s `NativeScriptService` with its configured AI provider and a dedicated Python `InputControlBridge`. The service translates source into a bounded, deterministically validated plan. It supports a subset of script semantics, not arbitrary JavaScript execution. Unsupported operations or options must reject explicitly. `world: 'main'` remains accepted for tool compatibility but does not grant direct page-world execution. Trusted built-in inspection scripts do not pass through translation.
+The extension injects `browser-agent-core`'s `NativeScriptService` with its configured AI provider. Translated input uses CDP by default. `browser_run_js` accepts an optional boolean `use_native_events` (default `false`), passed to the service as `useNativeEvents`; when `true` the extension uses Python desktop input for that request only, or fails with `E_NATIVE_INPUT_DISABLED` if the user has not enabled it. Trusted built-in inspection scripts do not pass through translation.
 
 Both external script tools default to a 120-second deadline for AI translation and native execution. Navigation deadlines are unchanged. A request deadline aborts the service's signal so pending native input can stop. The current RPC protocol has no cancellation frame; cancelling a tool call at the client does not itself stop extension work before its deadline. The extension must prevent concurrent script and task desktop input, including during provider setup and translation.
 
